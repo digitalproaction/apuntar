@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- apuntar-13: la misma que VERSION en sw.js; la instalación lo comprueba -->
+<!-- apuntar-14: la misma que VERSION en sw.js; la instalación lo comprueba -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -50,7 +50,7 @@ button:active{opacity:.8}
   <ul id="avl"></ul>
 </section>
 <p id="ubi" role="status" hidden></p>
-<p id="ver">Versión 13</p>
+<p id="ver">Versión 14</p>
 <script src="cola.js"></script>
 <script src="avisos.js"></script>
 <script>
@@ -129,7 +129,7 @@ b.addEventListener("click", async () => {
 });
 t.addEventListener("input", borrador);
 addEventListener("online", pendiente);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { pinta(""); pendiente(); busca(); ubicacion(); limpiaHechas() } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { pinta(""); pendiente(); busca(); ubicacion(); limpiaHechas(); altaAlDia() } });
 // Busca versión nueva de la app cada vez que se abre o se vuelve a ella (25/11/2026).
 const busca = () => { if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}) };
 
@@ -186,12 +186,27 @@ avb.addEventListener("click", async () => {
     const reg = await navigator.serviceWorker.ready;
     const s = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesClave(VAPID) }));
     await Cola.pon(notaAlta(s.toJSON()));
+    pon(ALTA, s.endpoint);
     const c = await Cola.conf().catch(() => null);
     avisos(c ? "Activados. En unos minutos te llega uno de prueba." : "Activados en el móvil. Falta conectar la app: ábrela una vez desde tu panel.");
     pide();
   } catch (e) { avisos("No se han podido activar. Vuelve a pulsar.") }
   finally { avb.disabled = false }
 });
+// La suscripción a los avisos, al día en el Mac (01/12/2026). Si Chrome la cambia mientras la app no puede mandar nada,
+// el Mac se queda con la vieja: Google la sigue aceptando, pero los avisos ya no llegan (pasó del 27/11 al 01/12). Al
+// abrir la app, si la de ahora no es la última que se mandó, se manda otra vez por la cola (que la reintenta hasta que sale).
+const ALTA = "apuntar-alta-enviada";
+async function altaAlDia() {
+  if (!PUEDE || Notification.permission !== "granted") return;
+  try {
+    const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!s || lee(ALTA, "") === s.endpoint || !(await Cola.conf().catch(() => null))) return;
+    await Cola.pon(notaAlta(s.toJSON()));
+    pon(ALTA, s.endpoint);
+    pide();
+  } catch (e) {}
+}
 // ----- La ubicación para el tiempo del panel (26/11/2026) -----
 // Marc: un GPS «momentáneo, que no gaste prácticamente batería y que sea bastante preciso», sin que el móvil le controle
 // todo el rato. Al abrir la app o volver a ella, si la última enviada tiene más de 3 horas, pide una sola posición sin
@@ -247,7 +262,7 @@ async function miraUbi() {
   }
   pintaUbi(u, await permisoUbi());
 }
-prepara().then(() => { pinta(""); pendiente(); avisos(""); busca(); ubicacion(); limpiaHechas() });
+prepara().then(() => { pinta(""); pendiente(); avisos(""); busca(); ubicacion(); limpiaHechas(); altaAlDia() });
 </script>
 </body>
 </html>
