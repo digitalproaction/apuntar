@@ -3,8 +3,8 @@
 // y envía las notas por su cuenta: sigue aunque la app esté cerrada y espera a que vuelva la conexión.
 // Desde el 24/11/2026 también enseña los avisos que manda el Mac (avisos.js).
 importScripts("cola.js", "avisos.js");
-const VERSION = "apuntar-14";   // 7: iconos en dorado (26/11/2026) · 8: botón con lo que hay que hacer en el aviso (26/11/2026) · 9: ubicación para el tiempo del panel, al abrir la app (26/11/2026) · 10: el Mac quita del móvil los avisos ya resueltos · 11: y en la lista de la app salen en gris · 12: nunca se mezclan ficheros de dos versiones · 13: su versión le llega al Mac al momento (26/11/2026) · 14: si su suscripción a los avisos no es la que tiene el Mac, se la vuelve a mandar al abrirse (01/12/2026)
-const APP = "14";             // la que se le dice al Mac (AVISOS-VERSION)
+const VERSION = "apuntar-15";   // 7: iconos en dorado (26/11/2026) · 8: botón con lo que hay que hacer en el aviso (26/11/2026) · 9: ubicación para el tiempo del panel, al abrir la app (26/11/2026) · 10: el Mac quita del móvil los avisos ya resueltos · 11: y en la lista de la app salen en gris · 12: nunca se mezclan ficheros de dos versiones · 13: su versión le llega al Mac al momento (26/11/2026) · 14: si su suscripción a los avisos no es la que tiene el Mac, se la vuelve a mandar al abrirse (01/12/2026) · 15: solo vibran los avisos que lo piden («vibra»); los demás llegan en silencio (01/12/2026)
+const APP = "15";            // la que se le dice al Mac (AVISOS-VERSION)
 const FICHEROS = ["./", "index.html", "cola.js", "avisos.js", "manifest.webmanifest", "icon-192-oro.png", "icon-512-oro.png", "icon-512-oro-mask.png", "badge-96.png"];
 // Nunca dos versiones mezcladas (26/11/2026). La web de GitHub guarda cada fichero hasta 10 minutos e ignora lo que va
 // detrás de «?»: justo después de publicar puede dar el sw.js nuevo con el avisos.js de antes. Ese día la versión 11 se
@@ -76,6 +76,9 @@ self.addEventListener("push", e => {
   const titulo = d.titulo || "Segundo Cerebro";
   const boton = d.boton && /^https:\/\//.test(d.boton.url || "") ? d.boton : null;
   const op = { body: d.cuerpo || "", data: { url: d.url || "", clave: d.clave || "", boton: boton ? boton.url : "" }, icon: "icon-192-oro.png", badge: "badge-96.png", requireInteraction: !!d.urgente };
+  // Solo vibra lo que el Mac marca con «vibra» (desde la versión 15, 01/12/2026). Marc tiene el móvil sin vibrar, pero
+  // quiere notar una caída fuerte: la categoría de la app en Android vibra, y todo lo demás sale en silencio.
+  op.silent = !d.vibra;
   // Al tocar el aviso se abre su tarjeta en el panel. Si lo que hay que hacer es de un toque (abrir el chat del cliente,
   // abrir Axi), el botón sale ya en la notificación (26/11/2026). «Sobra» (25/11/2026): con un toque, ese aviso deja de
   // llegar y el lunes se revisa la regla. Android enseña como mucho dos botones.
